@@ -37,20 +37,24 @@
   var locked = false;
 
   function pool() {
-    return RIDDLES.filter(function (r) { return state.level === "הכול" || r.difficulty === state.level; });
+    var p = RIDDLES.filter(function (r) { return state.level === "הכול" || r.difficulty === state.level; });
+    if (!p.length) { state.level = "הכול"; p = RIDDLES.slice(); }
+    return p;
   }
   function remaining() {
     return pool().filter(function (r) { return !state.done[r.slug]; });
   }
 
-  root.innerHTML =
-    '<div class="game-bar">' +
-      '<div class="level-picker" role="group" aria-label="בחירת רמת קושי">' +
+  var levelPicker = RIDDLES.length > 1
+    ? '<div class="level-picker" role="group" aria-label="בחירת רמת קושי">' +
         LEVELS.map(function (l) {
           return '<button type="button" class="level-btn" data-level="' + l + '">' + l +
             (POINTS[l] ? ' <span class="pts">' + POINTS[l] + ' נק׳</span>' : '') + '</button>';
         }).join("") +
-      '</div>' +
+      '</div>'
+    : '';
+  root.innerHTML =
+    '<div class="game-bar">' + levelPicker +
       '<div class="scoreboard">' +
         '<span class="score-item">⭐ <strong id="g-score">0</strong> נקודות</span>' +
         '<span class="score-item">🔥 רצף <strong id="g-streak">0</strong></span>' +
@@ -271,15 +275,15 @@
   }
 
   function nextRiddle() {
+    var startSlug = root.getAttribute("data-start");
+    if (startSlug) {
+      root.removeAttribute("data-start");
+      var first = RIDDLES.filter(function (r) { return r.slug === startSlug; })[0];
+      if (first) { showRiddle(first); return; }
+    }
     var left = remaining();
     if (!left.length) { showSummary(); return; }
-    var startSlug = root.getAttribute("data-start");
-    var first = null;
-    if (startSlug) {
-      first = left.filter(function (r) { return r.slug === startSlug; })[0] || null;
-      root.removeAttribute("data-start");
-    }
-    showRiddle(first || shuffle(left)[0]);
+    showRiddle(shuffle(left)[0]);
   }
 
   renderBar();
