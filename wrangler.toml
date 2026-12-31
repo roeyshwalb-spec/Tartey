@@ -1,0 +1,6 @@
+name = "tartey"
+compatibility_date = "2026-12-31"
+
+# Static site: `python3 build.py` writes dist/, Workers serves it as assets.
+[assets]
+directory = "./dist"
