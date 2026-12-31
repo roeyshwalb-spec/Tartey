@@ -5,13 +5,13 @@ No dependencies. Each riddle is one JSON file in content/riddles/ with:
 slug, title, riddle, answer, explanation, hints[], category, difficulty, date.
 Run: python3 build.py
 """
+import base64
 import html
 import json
 import shutil
 import urllib.parse
 from pathlib import Path
 
-from scenes import SCENES
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
@@ -47,12 +47,11 @@ def load_picture_riddles():
     path = ROOT / "content" / "picture-riddles.json"
     riddles = json.loads(path.read_text(encoding="utf-8"))
     for r in riddles:
-        for field in ("slug", "scene", "phrase", "difficulty", "hints", "explanation"):
+        for field in ("slug", "image", "phrase", "difficulty", "hints", "explanation"):
             if not r.get(field):
                 raise SystemExit(f"picture riddle {r.get('slug')}: missing {field}")
-        if r["scene"] not in SCENES:
-            raise SystemExit(f"picture riddle {r['slug']}: unknown scene {r['scene']}")
-        r["svg"] = SCENES[r["scene"]]()
+        if not (ROOT / (r["image"].lstrip("/") + ".b64")).exists():
+            raise SystemExit(f"picture riddle {r['slug']}: missing image {r['image']}")
     slugs = [r["slug"] for r in riddles]
     if len(slugs) != len(set(slugs)):
         raise SystemExit("duplicate picture riddle slug")
@@ -137,6 +136,11 @@ def main():
         shutil.rmtree(DIST)
     DIST.mkdir()
     shutil.copytree(ROOT / "assets", DIST / "assets")
+    # Images are stored as base64 text (GitHub push is text-only); decode to real files.
+    for b64 in (DIST / "assets" / "img").glob("*.b64"):
+        target = b64.with_suffix("")
+        target.write_bytes(base64.b64decode(b64.read_text(encoding="utf-8")))
+        b64.unlink()
 
     # Home: daily riddle, random, search/filter, grid.
     cat_options = "".join(f'<option value="{esc(c)}">{esc(c)}</option>' for c in categories)

@@ -1,6 +1,6 @@
 // Tarti Mashma picture-riddle game.
 // Data is embedded in the page as JSON (#game-data): slug, phrase, difficulty,
-// hints, explanation, svg. Score + streak + round progress persist in localStorage.
+// hints, explanation, image. Score + streak + round progress persist in localStorage.
 (function () {
   "use strict";
   var dataEl = document.getElementById("game-data");
@@ -102,7 +102,7 @@
       '<article class="card game-card">' +
         '<div class="game-meta"><span class="badge diff">' + r.difficulty + '</span>' +
         '<span class="badge">שווה ' + POINTS[r.difficulty] + ' נקודות</span></div>' +
-        '<div class="scene">' + r.svg + '</div>' +
+        '<div class="scene"><img src="' + r.image + '" alt="ציור חידה" loading="lazy"></div>' +
         '<p class="game-question">איזה ביטוי מסתתר בציור?</p>' +
         '<div class="boxes" id="g-boxes" dir="rtl">' + boxesHtml(r.phrase) + '</div>' +
         '<p class="feedback" id="g-feedback" aria-live="polite"></p>' +

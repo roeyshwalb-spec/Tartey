@@ -46,7 +46,7 @@ footer{color:var(--muted);text-align:center;padding:24px 16px;font-size:.9rem}
 .game-card{padding:16px}
 .game-meta{display:flex;gap:6px;margin-bottom:10px}
 .scene{border-radius:14px;overflow:hidden;border:2px solid #bae6fd;line-height:0}
-.scene svg{width:100%;height:auto;display:block}
+.scene img{width:100%;height:auto;display:block}
 .game-question{font-family:"Assistant","Heebo",sans-serif;font-weight:800;font-size:1.3rem;text-align:center;margin:16px 0 10px}
 .boxes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:6px 0 4px}
 .word{display:inline-flex;gap:5px}
