@@ -46,3 +46,5 @@ python3 -m http.server -d dist 8000   # http://localhost:8000
 - דומיין משלך (למשל `tarti-mashma.co.il`) + עדכון `SITE_URL` ב־`build.py`.
 - רישום ב־Google Search Console והגשת `sitemap.xml`.
 - מילוי 20–30 חידות לפני הפצה, וקצב קבוע של חידה יומית/שבועית.
+
+<!-- game v1: 12 picture riddles -->
