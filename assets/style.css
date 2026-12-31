@@ -34,3 +34,36 @@ button:hover,.btn:hover{background:var(--blue-dark);text-decoration:none}
 .muted{color:var(--muted)}
 footer{color:var(--muted);text-align:center;padding:24px 16px;font-size:.9rem}
 @media(max-width:560px){.brand{font-size:1.6rem}.riddle-text{font-size:1.05rem}.controls{flex-direction:column}}
+
+/* Picture-riddle game */
+.game-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.level-picker{display:flex;gap:8px;flex-wrap:wrap}
+.level-btn{background:#fff;color:var(--blue-dark);border:2px solid #bae6fd;padding:8px 16px}
+.level-btn .pts{font-size:.82em;opacity:.75;font-weight:600}
+.level-btn:hover{background:var(--sky)}
+.level-btn.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.scoreboard{display:flex;gap:16px;flex-wrap:wrap;font-size:1.02rem}
+.game-card{padding:16px}
+.game-meta{display:flex;gap:6px;margin-bottom:10px}
+.scene{border-radius:14px;overflow:hidden;border:2px solid #bae6fd;line-height:0}
+.scene svg{width:100%;height:auto;display:block}
+.game-question{font-family:"Assistant","Heebo",sans-serif;font-weight:800;font-size:1.3rem;text-align:center;margin:16px 0 10px}
+.boxes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:6px 0 4px}
+.word{display:inline-flex;gap:5px}
+.word-gap{width:18px}
+.letter{width:44px;height:52px;text-align:center;font-family:"Assistant","Heebo",sans-serif;font-size:1.5rem;font-weight:800;color:var(--ink);background:#f0f9ff;border:2px solid #7dd3fc;border-bottom:5px solid var(--blue);border-radius:10px;caret-color:var(--blue);padding:0}
+.letter:focus{outline:3px solid var(--yellow);background:#fff}
+.letter.filled{background:#fff;border-color:var(--blue)}
+.letter:disabled{opacity:.85;color:var(--blue-dark)}
+.feedback{min-height:1.6em;text-align:center;font-weight:700;margin:8px 0 0}
+.feedback.good{color:#15803d}
+.feedback.bad{color:#b91c1c}
+.hint-area .hint{margin-top:10px}
+.game-actions{justify-content:center}
+.celebrate{text-align:center;font-size:2rem;letter-spacing:6px;margin-bottom:6px;animation:pop .6s ease}
+.summary{text-align:center}
+.summary .actions{justify-content:center}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+.boxes.shake{animation:shake .45s ease}
+@media(max-width:560px){.letter{width:36px;height:46px;font-size:1.3rem}.word-gap{width:10px}.game-question{font-size:1.15rem}}

@@ -11,13 +11,15 @@ import shutil
 import urllib.parse
 from pathlib import Path
 
+from scenes import SCENES
+
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 # Public address of the site. Change this one line when a custom domain is added;
 # canonical URLs, Open Graph, sitemap and WhatsApp share links follow it.
 SITE_URL = "https://tartey.roeyshwalb.workers.dev"
 SITE_NAME = "תרתי משמע"
-TAGLINE = "חידות בעברית שבהן לכל מילה יש שתי משמעויות"
+TAGLINE = "משחק חידות תרתי משמע בציורים — איזה ביטוי מסתתר בציור?"
 
 
 def esc(s):
@@ -41,7 +43,34 @@ def load_riddles():
     return riddles
 
 
-def page(title, description, path, body):
+def load_picture_riddles():
+    path = ROOT / "content" / "picture-riddles.json"
+    riddles = json.loads(path.read_text(encoding="utf-8"))
+    for r in riddles:
+        for field in ("slug", "scene", "phrase", "difficulty", "hints", "explanation"):
+            if not r.get(field):
+                raise SystemExit(f"picture riddle {r.get('slug')}: missing {field}")
+        if r["scene"] not in SCENES:
+            raise SystemExit(f"picture riddle {r['slug']}: unknown scene {r['scene']}")
+        r["svg"] = SCENES[r["scene"]]()
+    slugs = [r["slug"] for r in riddles]
+    if len(slugs) != len(set(slugs)):
+        raise SystemExit("duplicate picture riddle slug")
+    return riddles
+
+
+def game_body(picture_riddles, start_slug=None):
+    data = json.dumps(picture_riddles, ensure_ascii=False).replace("</", "<\\/")
+    start = f' data-start="{esc(start_slug)}"' if start_slug else ""
+    return (f'<section id="game"{start}></section>'
+            f'<script type="application/json" id="game-data">{data}</script>'
+            '<p class="muted" style="text-align:center">בחרו רמת קושי, הסתכלו בציור, '
+            'והשלימו את הביטוי בתיבות האותיות. תשובה נכונה מזכה בנקודות לפי הרמה: '
+            'קל 10, בינוני 20, קשה 30. רמז מוריד מהזכייה בחידה.</p>')
+
+
+
+def page(title, description, path, body, extra_scripts=""):
     url = SITE_URL + path
     return f"""<!DOCTYPE html>
 <html lang="he" dir="rtl">
@@ -66,7 +95,8 @@ def page(title, description, path, body):
 <a class="brand" href="/">🎈 {esc(SITE_NAME)}</a>
 <p class="tagline">{esc(TAGLINE)}</p>
 <nav class="main">
-<a href="/">כל החידות</a>
+<a href="/">🎨 משחק הציורים</a>
+<a href="/text/">חידות טקסט</a>
 <a href="/categories/">קטגוריות</a>
 <a href="/about/">אודות</a>
 </nav>
@@ -76,6 +106,7 @@ def page(title, description, path, body):
 </main>
 <footer>{esc(SITE_NAME)} · חידות תרתי משמע בעברית</footer>
 <script src="/assets/app.js"></script>
+{extra_scripts}
 </body>
 </html>
 """
@@ -99,6 +130,7 @@ def write(path, content):
 
 def main():
     riddles = load_riddles()
+    picture_riddles = load_picture_riddles()
     categories = sorted({r["category"] for r in riddles})
     difficulties = ["קל", "בינוני", "קשה"]
     if DIST.exists():
@@ -119,7 +151,15 @@ def main():
 </div>
 <div class="grid">{''.join(card(r) for r in riddles)}</div>
 <p id="no-results" class="muted" style="display:none">לא נמצאו חידות שמתאימות לחיפוש.</p>"""
-    write("index.html", page(f"{SITE_NAME} — חידות בעברית", TAGLINE + ". חידה יומית, רמזים ותשובות מוסתרות.", "/", home_body))
+    write("index.html", page(f"{SITE_NAME} — משחק חידות בציורים", TAGLINE + " בחרו רמת קושי, צברו נקודות ופתרו ביטויים מתוך ציורים.", "/", game_body(picture_riddles, "hasurim-al-hagderot"), '<script src="/assets/game.js"></script>'))
+    write("text/index.html", page(f"חידות טקסט — {SITE_NAME}", "חידות תרתי משמע בטקסט: חידה יומית, רמזים ותשובות מוסתרות.", "/text/", "<h1>חידות טקסט</h1>" + home_body))
+    # One game page per picture riddle (shareable, starts on that riddle).
+    for r in picture_riddles:
+        write(f"tziyur/{r['slug']}/index.html", page(
+            f"חידת ציור ({r['difficulty']}) — {SITE_NAME}",
+            "איזה ביטוי עברי מסתתר בציור? חידת תרתי משמע בציור, עם רמזים ונקודות לפי רמת קושי.",
+            f"/tziyur/{r['slug']}/", game_body(picture_riddles, r["slug"]),
+            '<script src="/assets/game.js"></script>'))
 
     # One page per riddle.
     for r in riddles:
@@ -139,7 +179,7 @@ def main():
 <p>{esc(r['explanation'])}</p></div>
 <div class="actions">
 <a class="btn whatsapp" href="https://wa.me/?text={share_text}" target="_blank" rel="noopener">שיתוף בוואטסאפ</a>
-<a class="btn ghost" href="/">לעוד חידות</a>
+<a class="btn ghost" href="/text/">לעוד חידות טקסט</a>
 </div>
 </article>"""
         desc = f"חידת תרתי משמע: {r['riddle']} רמזים ותשובה מוסתרת."
@@ -162,22 +202,24 @@ def main():
 
     # About.
     about = """<article class="card"><h1>אודות</h1>
-<p>״תרתי משמע״ הוא אתר חידות בעברית שבהן התשובה מסתתרת במשמעות השנייה של מילה מוכרת.
-בכל חידה אפשר לקבל רמזים בהדרגה, ורק כשמוכנים — לחשוף את התשובה.</p>
-<p>החידות הראשונות באתר הן דוגמאות להתחלה, והאוסף יגדל בהדרגה.</p></article>"""
+<p>״תרתי משמע״ הוא משחק חידות היגיון בציורים: בכל חידה ציור שמרמז על ביטוי עברי מוכר
+במשחק מילים, ותיבות אותיות להשלמת הביטוי. בוחרים רמת קושי, צוברים נקודות על תשובה נכונה
+(קל 10, בינוני 20, קשה 30), ורמז מוריד מהזכייה בחידה.</p>
+<p>לצד המשחק יש גם מדור <a href="/text/">חידות טקסט</a> עם רמזים ותשובות מוסתרות.
+האוסף יגדל בהדרגה.</p></article>"""
     write("about/index.html", page(f"אודות — {SITE_NAME}", "על אתר חידות תרתי משמע.", "/about/", about))
 
     # Data for daily/random, sitemap, robots (indexing allowed).
     write("data.json", json.dumps(
         [{"slug": r["slug"], "title": r["title"], "riddle": r["riddle"]} for r in riddles],
         ensure_ascii=False))
-    urls = ["/", "/categories/", "/about/"] + [f"/hidot/{r['slug']}/" for r in riddles] + \
+    urls = ["/", "/text/", "/categories/", "/about/"] + [f"/tziyur/{r['slug']}/" for r in picture_riddles] + [f"/hidot/{r['slug']}/" for r in riddles] + \
            [f"/categories/{urllib.parse.quote(c)}/" for c in categories]
     sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + \
               "".join(f"<url><loc>{SITE_URL}{u}</loc></url>\n" for u in urls) + "</urlset>\n"
     write("sitemap.xml", sitemap)
     write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n")
-    print(f"built {len(riddles)} riddles, {len(categories)} categories -> {DIST}")
+    print(f"built game with {len(picture_riddles)} picture riddles, {len(riddles)} text riddles, {len(categories)} categories -> {DIST}")
 
 
 if __name__ == "__main__":
